@@ -1,23 +1,31 @@
-# ============================================
-# TUGAS MINGGU 12 - BAGIAN 2: SQLAlchemy (coba.py)
--- NIM: 124140185 (Samuel Purba, Kelas RA)
--- ============================================
+from argparse import ArgumentParser
 
-from database import SessionLocal
-import models
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
-db = SessionLocal()
+from app.database import engine
+from app.models import Matkul
 
-# Cetak mata kuliah ber-SKS 3 urut nama
-matkul_list = (
-    db.query(models.Matkul)
-    .filter(models.Matkul.sks == 3)
-    .order_by(models.Matkul.nama)
-    .all()
-)
 
-print("Mata kuliah ber-SKS 3 (urut nama):")
-for m in matkul_list:
-    print(f"  {m.kode} | {m.nama} | {m.sks} SKS")
+def main():
+    parser = ArgumentParser()
+    parser.add_argument('--tanpa-commit', action='store_true')
+    args = parser.parse_args()
+    with Session(engine) as db:
+        kode = 'IF25-21901'
+        if db.scalar(select(Matkul).where(Matkul.kode == kode)) is None:
+            db.add(Matkul(kode=kode, nama='Praktikum Basis Data', sks=3))
+            if args.tanpa_commit:
+                db.flush()
+                print('INSERT dikirim, tetapi akan di-rollback saat sesi ditutup.')
+            else:
+                db.commit()
+                print('Data disimpan permanen dengan commit.')
+        else:
+            print('Kode sudah ada; tidak ditambahkan lagi.')
+        for matkul in db.scalars(select(Matkul).where(Matkul.sks == 3).order_by(Matkul.nama)):
+            print(f'{matkul.kode} | {matkul.nama} | {matkul.sks} SKS')
 
-db.close()
+
+if __name__ == '__main__':
+    main()
